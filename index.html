@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>降雨边坡稳定 · 高斯过程代理模型（在线版）</title>
+<style>
+  body{margin:0;font-family:"Microsoft YaHei","PingFang SC",system-ui,sans-serif;background:#f3f5f8;color:#1f2937}
+  .wrap{max-width:980px;margin:0 auto;padding:28px 18px 60px}
+  h1{font-size:22px;margin:0 0 4px}
+  .sub{color:#6b7280;font-size:13px;margin-bottom:18px;line-height:1.6}
+  .card{background:#fff;border-radius:12px;box-shadow:0 1px 3px rgba(0,0,0,.08);padding:20px 22px;margin-bottom:18px}
+  .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px 18px}
+  label{display:block;font-size:13px;color:#4b5563;margin-bottom:4px}
+  input,select{width:100%;box-sizing:border-box;padding:8px 10px;border:1px solid #d1d5db;border-radius:8px;font-size:15px;background:#fff}
+  button{margin-top:16px;padding:10px 22px;border:0;border-radius:8px;background:#1f4e79;color:#fff;font-size:15px;cursor:pointer}
+  button:hover{background:#163b5c}
+  .res{margin-top:16px;padding:16px;border-radius:10px;background:#f8fafc;display:none}
+  .big{font-size:34px;font-weight:700;color:#1f4e79}
+  .tag{display:inline-block;padding:2px 10px;border-radius:999px;font-size:13px;background:#e0e7ff;color:#3730a3;margin-left:8px}
+  .std{color:#6b7280;font-size:13px;margin-top:4px}
+  .verdict{margin-top:8px;font-size:15px;line-height:1.7}
+  .metrics{font-size:12.5px;color:#6b7280;line-height:1.8}
+  .note{font-size:12.5px;color:#6b7280;line-height:1.8}
+  details{margin-top:14px}
+  summary{cursor:pointer;font-size:13px;color:#1f4e79}
+  .sens{margin-top:10px;font-size:13.5px;line-height:1.8}
+  .sens .row{display:flex;align-items:center;gap:8px;margin:3px 0}
+  .sens .nm{width:150px;flex:none;color:#374151}
+  .sens .barwrap{position:relative;flex:1;height:14px;background:#f1f5f9;border-radius:4px;overflow:hidden}
+  .sens .bar{position:absolute;top:0;bottom:0;background:#4C72B0;opacity:.75}
+  .sens .bar.neg{background:#C44E52;left:50%}
+  .sens .bar.pos{background:#4C72B0;left:50%}
+  .sens .val{width:74px;flex:none;text-align:right;font-variant-numeric:tabular-nums;color:#374151}
+  .explain{white-space:pre-wrap;font-size:14px;line-height:1.85;background:#f8fafc;border-radius:8px;padding:14px;margin-top:12px;display:none}
+  .ok{color:#166534}.warn{color:#b91c1c}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>降雨条件下边坡稳定性 · 高斯过程代理模型</h1>
+  <div class="sub">CIEM 6980 · MSc Project · 训练数据：367 例 GeoStudio（SEEP/W + SLOPE/W）参数化渗流–稳定分析<br>
+    纯静态页面：整个预测在浏览器里算，不需要服务器。</div>
+
+  <div class="card">
+    <div class="grid">
+      <div><label>土类</label>
+        <select id="soil"><option value="CDV">CDV（全风化火山岩）</option><option value="CDG">CDG（全风化花岗岩）</option></select></div>
+      <div><label>坡高 H (m)</label><input id="H" type="number" step="0.5" value="15" min="3" max="30"></div>
+      <div><label>坡角 β (°)</label><input id="beta" type="number" step="0.5" value="35" min="20" max="60"></div>
+      <div><label>地下水比 k = dh/H</label><input id="k" type="number" step="0.01" value="0" min="0" max="1"></div>
+      <div><label>饱和渗透系数 Ks (m/s)</label>
+        <select id="ks"><option value="1e-5">1e-5</option><option value="1e-6">1e-6</option><option value="1e-7">1e-7</option></select></div>
+      <div><label>暴雨时长 D (h)</label>
+        <select id="D"><option>1</option><option>2</option><option>4</option><option>8</option><option selected>12</option><option>24</option><option>48</option></select></div>
+    </div>
+    <details>
+      <summary>进阶参数（默认按土类取值，一般不用动）</summary>
+      <div class="grid" style="margin-top:10px">
+        <div><label>黏聚力 c′ (kPa)</label><input id="cs" type="number" step="0.5" value="7.5"></div>
+        <div><label>内摩擦角 φ′ (°)</label><input id="phi" type="number" step="0.5" value="35"></div>
+        <div><label>雨强倍数 qmult</label><input id="qmult" type="number" step="0.05" value="1"></div>
+      </div>
+    </details>
+    <button onclick="doPredict()">预测最小安全系数 FoS_min</button>
+    <div class="res" id="res">
+      <div><span class="big" id="fmin">–</span><span class="tag" id="vv"></span></div>
+      <div class="std" id="std"></div>
+      <div class="verdict" id="verdict"></div>
+      <div id="sensbox" style="display:none">
+        <div style="font-size:13px;color:#6b7280;margin-top:14px">局部敏感性（在当前点附近单个参数变化引起的 FoS_min 变化）</div>
+        <div class="sens" id="sens"></div>
+      </div>
+      <div class="explain" id="explain"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <b style="font-size:14px">模型评估</b>
+    <div class="metrics" id="metrics"></div>
+    <div class="note" style="margin-top:8px" id="boundary"></div>
+  </div>
+</div>
+
+<script src="gp_model.js"></script>
+<script>
+const M = window.GPMODEL;
+const SQ5 = Math.sqrt(5);
+
+function kern(a, b) {
+  const l = M.kernel.lengthscale, d = M.dims;
+  let r2 = 0;
+  for (let i = 0; i < d; i++) { const t = (a[i] - b[i]) / l[i]; r2 += t * t; }
+  const s = SQ5 * Math.sqrt(r2);
+  return M.kernel.const * (1 + s + s * s / 3) * Math.exp(-s);
+}
+const _v = new Float64Array(M.n);
+function gpPredict(x) {
+  const n = M.n, X = M.X, al = M.alpha, L = M.L;
+  const ks = new Float64Array(n);
+  let mu = 0;
+  for (let j = 0; j < n; j++) { ks[j] = kern(x, X[j]); mu += ks[j] * al[j]; }
+  for (let i = 0; i < n; i++) {
+    let s = ks[i]; const Li = L[i];
+    for (let j = 0; j < i; j++) s -= Li[j] * _v[j];
+    _v[i] = s / Li[i];
+  }
+  let vv = 0; for (let i = 0; i < n; i++) vv += _v[i] * _v[i];
+  const varN = (M.kernel.const + M.kernel.noise) - vv;
+  return { mu: M.ymean + mu * M.ystd, sd: Math.sqrt(Math.max(varN, 0)) * M.ystd };
+}
+
+const R = M.ranges;
+function readInputs() {
+  const soil = document.getElementById('soil').value;
+  return { soil, H: +document.getElementById('H').value, beta: +document.getElementById('beta').value,
+    k: +document.getElementById('k').value, ks: +document.getElementById('ks').value, D: +document.getElementById('D').value,
+    cs: +document.getElementById('cs').value, phi: +document.getElementById('phi').value, qmult: +document.getElementById('qmult').value };
+}
+function toX(p) {
+  return [p.H, p.beta, p.k, Math.log10(p.ks), p.D, p.soil === 'CDG' ? 1 : 0, p.cs, p.phi, p.qmult];
+}
+function warnList(p) {
+  const w = [];
+  if (!(p.H >= R.H[0] && p.H <= R.H[1])) w.push('H 超出 ' + R.H[0] + '–' + R.H[1] + ' m');
+  if (!(p.beta >= R.beta[0] && p.beta <= R.beta[1])) w.push('β 超出 ' + R.beta[0] + '–' + R.beta[1] + '°');
+  if (!(p.k >= 0 && p.k <= 1)) w.push('k 超出 0–1');
+  if (!M.ks_levels.some(v => Math.abs(v - p.ks) < 1e-12)) w.push('Ks 不在 1e-5 / 1e-6 / 1e-7 m/s 三档');
+  if (!M.D_levels.some(v => Math.abs(v - p.D) < 1e-9)) w.push('D 不在 1/2/4/8/12/24/48 h');
+  if (!(p.cs >= R.cs[0] && p.cs <= R.cs[1])) w.push('c′ 超出 ' + R.cs[0] + '–' + R.cs[1] + ' kPa');
+  if (!(p.phi >= R.phi[0] && p.phi <= R.phi[1])) w.push('φ′ 超出 ' + R.phi[0] + '–' + R.phi[1] + '°');
+  if (!(p.qmult >= R.qmult[0] && p.qmult <= R.qmult[1])) w.push('qmult 超出 ' + R.qmult[0] + '–' + R.qmult[1]);
+  return w;
+}
+function band(m) {
+  if (m < 1.0) return '低于 1：按该模型的判定，已经失稳';
+  if (m < 1.1) return '1.00–1.10：勉强在安全线附近，余量很小';
+  if (m < 1.3) return '1.10–1.30：有一定余量';
+  return '1.30 以上：余量较充足';
+}
+const fmt = (x, n) => Number(x).toFixed(n);
+const sgn = (x, n) => (x >= 0 ? '+' : '') + Number(x).toFixed(n);
+
+let last = null;
+function doPredict() {
+  const p = readInputs();
+  if (Object.values(p).some(v => typeof v === 'number' && !isFinite(v))) { alert('请填写有效的数字'); return; }
+  const x = toX(p);
+  const r = gpPredict(x);
+  const warns = warnList(p);
+  const note = (Math.abs(p.D - 12) > 1e-9 && !(Math.abs(p.H - 10) < 1e-9 && Math.abs(p.beta - 40) < 1e-9 && Math.abs(p.k) < 1e-9 && p.soil === 'CDV'))
+    ? '注意：D 的扫描只在 H = 10 m、β = 40°、k = 0 的 CDV 几何上做过；别处的 D 影响是 GP 外推（标准差会变大），慎用。' : '';
+  const verdictBase = band(r.mu);
+  last = { p, r, warns };
+
+  document.getElementById('res').style.display = 'block';
+  document.getElementById('fmin').textContent = fmt(r.mu, 3);
+  document.getElementById('std').textContent = '预测标准差 ±' + fmt(r.sd, 3) + '（GP 后验；越小表示训练数据里越有相似的算例）';
+  const v = document.getElementById('verdict');
+  v.textContent = warns.length ? ('⚠ 外推：超出训练范围（' + warns.join('；') + '）—— GP 在这里退回先验均值，数值不可信。' + note) : verdictBase + (note ? '　' + note : '');
+  v.style.color = warns.length ? '#b91c1c' : '#111827';
+  const vv = document.getElementById('vv');
+  vv.textContent = warns.length ? '外推 · 不可用' : (r.mu < 1 ? 'FoS < 1' : (r.mu < 1.1 ? '临界' : ''));
+  vv.style.display = vv.textContent ? 'inline-block' : 'none';
+  vv.style.background = warns.length ? '#fee2e2' : '#e0e7ff'; vv.style.color = warns.length ? '#991b1b' : '#3730a3';
+
+  // local sensitivity
+  const specs = [
+    ['β 每 +1°', 1, (q, h) => { q.beta += h; }, 0.5],
+    ['H 每 +1 m', 2, (q, h) => { q.H += h; }, 0.5],
+    ['k 每 +0.1', 3, (q, h) => { q.k += h; }, 0.02],
+    ['Ks 每 ×10', 4, (q, h) => { q.ks *= Math.pow(10, h); }, 1],
+    ['D 每翻倍', 5, (q, h) => { q.D *= Math.pow(2, h); }, 0.5],
+    ['c′ 每 +1 kPa', 6, (q, h) => { q.cs += h; }, 1],
+    ['φ′ 每 +1°', 7, (q, h) => { q.phi += h; }, 1],
+    ['qmult 每 +0.1', 8, (q, h) => { q.qmult += h; }, 0.05],
+  ];
+  const vals = [];
+  for (const [name, , mut, h] of specs) {
+    const q1 = Object.assign({}, p), q2 = Object.assign({}, p);
+    mut(q1, h); mut(q2, -h);
+    const d = gpPredict(toX(q1)).mu - gpPredict(toX(q2)).mu;
+    vals.push({ name, d: d / (2 * h) });
+  }
+  const maxAbs = Math.max(1e-6, ...vals.map(o => Math.abs(o.d)));
+  document.getElementById('sens').innerHTML = vals.map(o => {
+    const pct = Math.min(50, 50 * Math.abs(o.d) / maxAbs);
+    return '<div class="row"><span class="nm">' + o.name + '</span><span class="barwrap"><span class="bar ' + (o.d < 0 ? 'neg' : 'pos') + '" style="width:' + pct.toFixed(1) + '%' + (o.d < 0 ? ';transform:translateX(-100%)' : '') + '"></span></span><span class="val">' + sgn(o.d, 3) + '</span></div>';
+  }).join('');
+  document.getElementById('sensbox').style.display = 'block';
+
+  // rule-based explanation
+  const ex = [];
+  ex.push('【结果】' + (p.soil === 'CDG' ? 'CDG（全风化花岗岩）' : 'CDV（全风化火山岩）') + ' 坡，H = ' + p.H + ' m，β = ' + p.beta + '°，地下水比 k = ' + p.k + '，Ks = ' + p.ks + ' m/s，暴雨时长 D = ' + p.D + ' h，c′ = ' + p.cs + ' kPa，φ′ = ' + p.phi + '°，雨强倍数 ' + p.qmult + '。');
+  ex.push(warns.length ? ('【警告】超出训练范围：' + warns.join('；') + '。这里的数值不可当作结论。') : ('【判定】预测 FoS_min = ' + fmt(r.mu, 3) + ' ± ' + fmt(r.sd, 3) + '，' + verdictBase + '。'));
+  if (!warns.length) {
+    const top = vals.slice().sort((a, b) => Math.abs(b.d) - Math.abs(a.d))[0];
+    ex.push('【主要因素】在当前工况附近，' + top.name.trim() + ' 的影响最大（每单位变化 ' + sgn(top.d, 3) + '）。详见上面的局部敏感性条形。');
+    ex.push('【提醒】这是统计代理模型的预测，不是设计依据；FoS 接近 1 时请回到 SEEP/W–SLOPE/W 重算。' + (note ? '\n' + note : ''));
+  }
+  document.getElementById('explain').style.display = 'block';
+  document.getElementById('explain').textContent = ex.join('\n');
+
+  // emoji-free footnote on reliability
+  const tag = document.getElementById('std');
+  tag.title = 'GP 后验标准差';
+}
+
+// soil presets
+document.getElementById('soil').addEventListener('change', () => {
+  const cdg = document.getElementById('soil').value === 'CDG';
+  document.getElementById('cs').value = cdg ? 2.5 : 7.5;
+  document.getElementById('phi').value = cdg ? 39.5 : 35;
+});
+
+// metrics
+const gp = (M.cv.results || []).find(o => o.model.startsWith('Gaussian')) || {};
+const nCDG = M.X.filter(r => r[5] === 1).length, nCDV = M.n - nCDG;
+document.getElementById('metrics').innerHTML =
+  '训练样本 n = ' + M.n + '（CDV ' + nCDV + ' / CDG ' + nCDG + '；其中 FoS_min < 1 的 30 例，< 1.1 的 46 例）<br>' +
+  '9 维输入：H、β、k、log10 Ks、D、土类、c′、φ′、qmult<br>' +
+  '5 折交叉验证：R² = ' + (gp.r2 || 0).toFixed(4) + '，RMSE = ' + (gp.rmse || 0).toFixed(4) + '，MAE = ' + (gp.mae || 0).toFixed(4) + '，MAPE = ' + (gp.mape || 0).toFixed(2) + '%<br>' +
+  '核函数：ConstantKernel × Matérn 5/2（ARD，9 个长度尺度）+ WhiteKernel';
+document.getElementById('boundary').innerHTML =
+  '适用边界：仅限训练范围（H 5–25 m、β 25–55°、k 0–1、Ks 1e-5–10⁻⁷ m/s、D 1–48 h、c′ 2.5–10 kPa、φ′ 32–39.5°、qmult 0.5–1.5）内的内插。<br>' +
+  '边界之外（尤其是没在训练里出现过的土类）请勿当作结论。<br>' +
+  '自检：' + selfTest();
+
+function selfTest() {
+  const out = M.ref.map(r => {
+    const q = gpPredict(r.x);
+    return Math.abs(q.mu - r.mu) < 1e-3 && Math.abs(q.sd - r.sd) <= 1e-4 + 0.02 * r.sd;
+  });
+  return out.every(Boolean) ? '通过（JS 预测与 Python sklearn 参考值一致）' : '失败（JS 与 Python 不一致，请勿使用）';
+}
+</script>
+</body>
+</html>
