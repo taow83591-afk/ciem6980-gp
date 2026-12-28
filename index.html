@@ -388,24 +388,28 @@ function rnd(seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 10139
 const rng = rnd(20261228);
 const clouds = Array.from({ length: 12 }, () => ({ x: rng(), y: 0.03 + rng() * 0.30, r: 0.10 + rng() * 0.17, v: 0.004 + rng() * 0.008, a: 0.05 + rng() * 0.08 }));
 const drops = Array.from({ length: 520 }, () => ({ x: rng(), y: rng(), v: 0.55 + rng() * 0.75, w: 0.5 + rng() * 1.2, len: 11 + rng() * 18 }));
-const blades = Array.from({ length: 260 }, () => ({ f: rng(), len: 7 + rng() * 15, ph: rng() * 6.283, tone: rng() }));
+const blades = Array.from({ length: 320 }, () => ({ x: rng(), len: 0.7 + rng() * 1.5, ph: rng() * 6.283, tone: rng() }));
 const speck = Array.from({ length: 240 }, () => ({ x: rng(), y: rng(), r: 0.6 + rng() * 1.7, a: 0.04 + rng() * 0.10 }));
-const trees = Array.from({ length: 9 }, (_, i) => ({ f: 0.05 + i * 0.105 + rng() * 0.03, h: 0.65 + rng() * 0.7, ph: rng() * 6.283 }));
+const trees = Array.from({ length: 13 }, (_, i) => ({ f: 0.03 + i * 0.075 + rng() * 0.02, h: 0.65 + rng() * 0.7, ph: rng() * 6.283 }));
 
-function hillGeom(W, Hh) {
-  const groundY = Hh * 0.86;
-  const toeX = Math.max(40, W * 0.20);
-  const pxPerM = Hh / 38;
-  let Hpx = Math.min(scene.H * pxPerM, Hh * 0.56);
-  const beta = Math.max(15, Math.min(80, scene.beta));
-  let run = Hpx / Math.tan(beta * Math.PI / 180);
-  const maxRun = Math.max(60, W * 0.96 - toeX);
-  if (run > maxRun) { run = maxRun; Hpx = run * Math.tan(beta * Math.PI / 180); }
+/* 背景里的坡体和输入参数用同一把尺子：H 只抬高坡顶，β 只改变坡面的水平投影，
+   两者互不挤压、也不会让景物跟着缩放漂移。 */
+const H_MAX_M = 30, BETA_MIN = 20 * Math.PI / 180;      // 输入范围 H 3–30 m、β 20–60°
+function hillGeom(W, Hh, Hm, betaDeg) {
+  const groundY = Hh * 0.84;
+  const toeX = Math.max(50, W * 0.24);
+  const worldRunMax = H_MAX_M / Math.tan(BETA_MIN);      // 最平+最高时坡面的水平投影 ≈ 82.4 m
+  const pxPerM = Math.max(0.5, Math.min((Hh * 0.60) / H_MAX_M, (W * 0.76 - toeX) / worldRunMax));
+  const Hpx = Math.max(0, Hm) * pxPerM;
+  const rad = Math.max(10, Math.min(85, betaDeg)) * Math.PI / 180;
+  const run = Hpx / Math.tan(rad);
   const crestX = toeX + run, crestY = groundY - Hpx;
-  const backY = crestY - Hpx * 0.24;
+  const backY = crestY - Math.max(0, W - crestX) * 0.05; // 坡顶后方缓升，坡度固定
   const surfY = x => x <= toeX ? groundY : (x <= crestX ? groundY + (crestY - groundY) * (x - toeX) / (crestX - toeX) : crestY + (backY - crestY) * (x - crestX) / (W - crestX));
-  return { groundY, toeX, Hpx, run, crestX, crestY, backY, surfY };
+  return { groundY, toeX, Hpx, run, crestX, crestY, backY, surfY, pxPerM, rad };
 }
+/* 画面上当前显示的参数，慢慢追向输入值，避免调数字时画面突然跳 */
+const view = { H: 15, beta: 35, k: 0 };
 
 function ridge(baseY, amp, freq, ph, col) {
   cx.beginPath(); cx.moveTo(0, VH);
@@ -425,7 +429,10 @@ function drawTree(x, y, h, sway) {
 function draw(ts) {
   const t = ts / 1000;
   const W = VW, Hh = VH;
-  const g = hillGeom(W, Hh);
+  view.H += (scene.H - view.H) * 0.12;
+  view.beta += (scene.beta - view.beta) * 0.12;
+  view.k += (scene.k - view.k) * 0.12;
+  const g = hillGeom(W, Hh, view.H, view.beta);
   // --- sky ---
   const sg = cx.createLinearGradient(0, 0, 0, Hh);
   sg.addColorStop(0, '#09131f'); sg.addColorStop(0.32, '#1a3046'); sg.addColorStop(0.62, '#3c5366'); sg.addColorStop(1, '#141f2b');
@@ -453,12 +460,12 @@ function draw(ts) {
 
   // --- interior (clipped) ---
   cx.save(); bodyPath(); cx.clip();
-  const k = Math.max(0, Math.min(1, scene.k));
+  const k = Math.max(0, Math.min(1, view.k));
   // wet darkening grows with k and rain
-  if (k > 0.001) { cx.fillStyle = 'rgba(10,20,30,' + (0.10 + 0.25 * k).toFixed(3) + ')'; cx.fillRect(0, g.crestY, W, Hh - g.crestY); }
-  // strata lines
+  if (k > 0.001) { cx.fillStyle = 'rgba(10,20,30,' + (0.08 + 0.22 * k).toFixed(3) + ')'; cx.fillRect(0, 0, W, Hh); }
+  // strata lines — fixed depth below the surface (metres), so they stay put when the slope changes
   for (let i = 1; i <= 5; i++) {
-    const off = i * g.Hpx * 0.16 + 14;
+    const off = (1.2 + i * 2.2) * g.pxPerM;
     cx.beginPath();
     for (let x = 0; x <= W; x += 16) {
       const y = g.surfY(x) + off + Math.sin(x * 0.006 + i) * 4;
@@ -467,17 +474,16 @@ function draw(ts) {
     cx.strokeStyle = 'rgba(0,0,0,.20)'; cx.lineWidth = 1.6; cx.stroke();
     cx.strokeStyle = 'rgba(255,230,200,.05)'; cx.lineWidth = 1; cx.stroke();
   }
-  // speckles
-  const topY = g.backY, spanY = Hh - topY;
+  // speckles — fixed on screen, the surface cuts across them
   for (const s of speck) {
-    cx.beginPath(); cx.arc(s.x * W, topY + s.y * spanY, s.r, 0, 6.2832);
+    cx.beginPath(); cx.arc(s.x * W, s.y * Hh, s.r, 0, 6.2832);
     cx.fillStyle = (s.r > 1.5 ? 'rgba(255,240,220,' : 'rgba(0,0,0,') + s.a.toFixed(3) + ')'; cx.fill();
   }
   // saturated zone + water table
   if (k > 0.001) {
-    const wl = g.groundY - g.Hpx * k;
+    const wl = g.groundY - g.Hpx * k;             // 水面高程 = 坡脚 + k·H
     cx.fillStyle = 'rgba(56,130,220,.20)'; cx.fillRect(0, wl, W, Hh - wl);
-    const xw = g.toeX + g.run * k;
+    const xw = g.toeX + g.run * k;                // 在坡面上的出露点
     cx.beginPath(); cx.moveTo(xw, wl); cx.lineTo(W, wl);
     cx.setLineDash([10, 7]); cx.lineWidth = 2; cx.strokeStyle = 'rgba(125,211,252,.85)'; cx.stroke(); cx.setLineDash([]);
   }
@@ -504,25 +510,55 @@ function draw(ts) {
   cx.beginPath(); cx.moveTo(g.toeX, g.groundY); cx.lineTo(g.crestX, g.crestY);
   cx.strokeStyle = 'rgba(190,165,130,.22)'; cx.lineWidth = 2; cx.stroke();
 
+  // grass: fixed screen x, root follows the ground surface — the slope moves under it, grass stays rooted
   const wind = 0.55 + 0.45 * Math.sin(t * 0.9) + 0.25 * Math.sin(t * 2.3);
   for (const b of blades) {
-    const x = g.crestX + b.f * (W - g.crestX);
-    const y = g.crestY + (g.backY - g.crestY) * b.f + 2;
+    const x = b.x * W;
+    const y = g.surfY(x) + 2;
+    const len = b.len * g.pxPerM;
     const sway = Math.sin(t * 1.6 + b.ph + x * 0.012) * (0.35 + 0.25 * wind) + wind * 0.35;
     cx.strokeStyle = b.tone < 0.33 ? '#3a6b3c' : (b.tone < 0.66 ? '#4f8a4c' : '#2f5a35');
     cx.lineWidth = 1.6;
-    cx.beginPath(); cx.moveTo(x, y); cx.quadraticCurveTo(x + sway * b.len * 0.2, y - b.len * 0.6, x + sway * b.len * 0.6, y - b.len); cx.stroke();
+    cx.beginPath(); cx.moveTo(x, y); cx.quadraticCurveTo(x + sway * len * 0.2, y - len * 0.6, x + sway * len * 0.6, y - len); cx.stroke();
   }
+  // trees: fixed screen x, rooted on the surface; only stand on the plateau (fade in as the crest passes)
   for (const tr_ of trees) {
-    const x = g.crestX + tr_.f * (W - g.crestX);
-    const y = g.crestY + (g.backY - g.crestY) * tr_.f + 1;
-    const h = (g.Hpx * 0.40 + 18) * tr_.h;
+    const x = (0.30 + tr_.f * 0.70) * W;
+    const fade = Math.max(0, Math.min(1, (x - g.crestX - 6) / 46));
+    if (fade <= 0) continue;
+    const y = g.surfY(x) + 1;
+    const h = tr_.h * 9.5 * g.pxPerM;          // 树高 6–13 m，和坡体同一比例尺
+    cx.globalAlpha = fade;
     drawTree(x, y, h, Math.sin(t * 1.1 + tr_.ph) * 2.2 + wind * 1.5);
+    cx.globalAlpha = 1;
   }
   // mist at the toe
   const mg = cx.createLinearGradient(0, g.groundY - 26, 0, g.groundY + 40);
   mg.addColorStop(0, 'rgba(170,190,205,0)'); mg.addColorStop(0.6, 'rgba(170,190,205,.07)'); mg.addColorStop(1, 'rgba(170,190,205,0)');
   cx.fillStyle = mg; cx.fillRect(0, g.groundY - 26, W, 70);
+
+  // --- dimension annotations: H (vertical) and β (arc at the toe) ---
+  cx.save();
+  cx.strokeStyle = 'rgba(226,238,250,.58)'; cx.fillStyle = 'rgba(232,242,252,.86)';
+  cx.lineWidth = 1.2; cx.font = '600 13px system-ui, "Segoe UI", sans-serif';
+  const dim = g.crestX + 24;
+  cx.setLineDash([4, 4]);
+  cx.beginPath();
+  cx.moveTo(g.crestX + 4, g.crestY); cx.lineTo(dim + 7, g.crestY);
+  cx.moveTo(dim, g.crestY + 2); cx.lineTo(dim, g.groundY - 2);
+  cx.stroke(); cx.setLineDash([]);
+  const arrow = (x, y, dir) => { cx.beginPath(); cx.moveTo(x, y); cx.lineTo(x - 4, y + dir * 7); cx.lineTo(x + 4, y + dir * 7); cx.closePath(); cx.fill(); };
+  arrow(dim, g.crestY, 1); arrow(dim, g.groundY, -1);
+  cx.textAlign = 'left'; cx.textBaseline = 'middle';
+  cx.fillText('H = ' + view.H.toFixed(1) + ' m', dim + 10, (g.crestY + g.groundY) / 2);
+  // β arc between the ground (left of toe) and the slope face
+  const r = Math.min(76, Math.max(24, g.run * 0.55));
+  cx.beginPath(); cx.arc(g.toeX, g.groundY, r, Math.PI, 2 * Math.PI - g.rad, false);
+  cx.strokeStyle = 'rgba(232,242,252,.7)'; cx.stroke();
+  const mid = (Math.PI + 2 * Math.PI - g.rad) / 2;
+  cx.textAlign = 'center';
+  cx.fillText('β = ' + Math.round(view.beta) + '°', g.toeX + Math.cos(mid) * (r + 18), g.groundY + Math.sin(mid) * (r + 18));
+  cx.restore();
 
   // --- rain ---
   const q = Math.max(0.25, Math.min(2, scene.qmult || 1));
