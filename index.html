@@ -3,90 +3,208 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>降雨边坡稳定 · 高斯过程代理模型（在线版）</title>
+<title>降雨边坡稳定 · 高斯过程代理模型</title>
 <style>
-  body{margin:0;font-family:"Microsoft YaHei","PingFang SC",system-ui,sans-serif;background:#f3f5f8;color:#1f2937}
-  .wrap{max-width:980px;margin:0 auto;padding:28px 18px 60px}
-  h1{font-size:22px;margin:0 0 4px}
-  .sub{color:#6b7280;font-size:13px;margin-bottom:18px;line-height:1.6}
-  .card{background:#fff;border-radius:12px;box-shadow:0 1px 3px rgba(0,0,0,.08);padding:20px 22px;margin-bottom:18px}
-  .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px 18px}
-  label{display:block;font-size:13px;color:#4b5563;margin-bottom:4px}
-  input,select{width:100%;box-sizing:border-box;padding:8px 10px;border:1px solid #d1d5db;border-radius:8px;font-size:15px;background:#fff}
-  button{margin-top:16px;padding:10px 22px;border:0;border-radius:8px;background:#1f4e79;color:#fff;font-size:15px;cursor:pointer}
-  button:hover{background:#163b5c}
-  .res{margin-top:16px;padding:16px;border-radius:10px;background:#f8fafc;display:none}
-  .big{font-size:34px;font-weight:700;color:#1f4e79}
-  .tag{display:inline-block;padding:2px 10px;border-radius:999px;font-size:13px;background:#e0e7ff;color:#3730a3;margin-left:8px}
-  .std{color:#6b7280;font-size:13px;margin-top:4px}
-  .verdict{margin-top:8px;font-size:15px;line-height:1.7}
-  .metrics{font-size:12.5px;color:#6b7280;line-height:1.8}
-  .note{font-size:12.5px;color:#6b7280;line-height:1.8}
-  details{margin-top:14px}
-  summary{cursor:pointer;font-size:13px;color:#1f4e79}
-  .sens{margin-top:10px;font-size:13.5px;line-height:1.8}
-  .sens .row{display:flex;align-items:center;gap:8px;margin:3px 0}
-  .sens .nm{width:150px;flex:none;color:#374151}
-  .sens .barwrap{position:relative;flex:1;height:14px;background:#f1f5f9;border-radius:4px;overflow:hidden}
-  .sens .bar{position:absolute;top:0;bottom:0;background:#4C72B0;opacity:.75}
-  .sens .bar.neg{background:#C44E52;left:50%}
-  .sens .bar.pos{background:#4C72B0;left:50%}
-  .sens .val{width:74px;flex:none;text-align:right;font-variant-numeric:tabular-nums;color:#374151}
-  .explain{white-space:pre-wrap;font-size:14px;line-height:1.85;background:#f8fafc;border-radius:8px;padding:14px;margin-top:12px;display:none}
-  .ok{color:#166534}.warn{color:#b91c1c}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;font-family:"Microsoft YaHei","PingFang SC","Noto Sans SC",system-ui,sans-serif;color:#e6eef7;background:#0a1422;overflow-x:hidden}
+#bg{position:fixed;inset:0;width:100vw;height:100vh;z-index:0;display:block}
+.shade{position:fixed;inset:0;z-index:1;pointer-events:none;background:radial-gradient(120% 90% at 50% 0%, rgba(8,16,28,.10), rgba(8,16,28,.42) 68%, rgba(6,12,20,.66))}
+.topbar{position:relative;z-index:3;display:flex;align-items:flex-start;justify-content:space-between;gap:16px;padding:18px 28px 8px;flex-wrap:wrap}
+.brand h1{margin:0;font-size:clamp(18px,2.1vw,28px);font-weight:700;letter-spacing:.3px;text-shadow:0 2px 14px rgba(0,0,0,.65)}
+.brand p{margin:5px 0 0;font-size:12.5px;color:rgba(214,226,240,.82);line-height:1.6;text-shadow:0 1px 6px rgba(0,0,0,.65)}
+.langsw{display:flex;gap:4px;background:rgba(10,18,32,.55);border:1px solid rgba(255,255,255,.14);padding:4px;border-radius:999px;backdrop-filter:blur(10px)}
+.langsw button{border:0;background:transparent;color:#cfe0f2;font-size:13px;padding:6px 13px;border-radius:999px;cursor:pointer}
+.langsw button.on{background:linear-gradient(135deg,#38bdf8,#2563eb);color:#fff;font-weight:600}
+.layout{position:relative;z-index:3;display:grid;grid-template-columns:minmax(330px,400px) minmax(0,1fr);gap:16px;padding:10px 28px 28px;max-width:1640px;margin:0 auto;align-items:start}
+.panel{background:rgba(9,17,30,.62);backdrop-filter:blur(16px) saturate(125%);-webkit-backdrop-filter:blur(16px) saturate(125%);border:1px solid rgba(255,255,255,.13);border-radius:18px;padding:18px 20px;box-shadow:0 16px 44px rgba(0,0,0,.35)}
+.p-eval{grid-column:1/-1}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px 14px}
+label{display:block;font-size:12.5px;color:#b9cade;margin:0 0 5px}
+input,select{width:100%;padding:9px 10px;border:1px solid rgba(255,255,255,.18);border-radius:9px;font-size:14.5px;background:rgba(255,255,255,.075);color:#f3f8fd;outline:none}
+input:focus,select:focus{border-color:#38bdf8;box-shadow:0 0 0 3px rgba(56,189,248,.18)}
+select option{background:#0f1c2e;color:#e8f1fa}
+details{margin-top:14px;border-top:1px dashed rgba(255,255,255,.14);padding-top:10px}
+summary{cursor:pointer;font-size:12.5px;color:#7dd3fc;outline:none}
+.btn{width:100%;margin-top:16px;padding:12px 20px;border:0;border-radius:11px;background:linear-gradient(135deg,#0ea5e9,#2563eb);color:#fff;font-size:15.5px;font-weight:600;cursor:pointer;box-shadow:0 8px 22px rgba(14,165,233,.35)}
+.btn:hover{filter:brightness(1.08)}
+.p-res{min-height:220px}
+.ph{color:#9fb3c8;font-size:14px;line-height:1.8;padding:18px 4px}
+.bigrow{display:flex;align-items:flex-end;gap:6px;flex-wrap:wrap}
+.big{font-size:56px;font-weight:800;line-height:1;letter-spacing:-1px;color:#fff;text-shadow:0 4px 22px rgba(56,189,248,.35);font-variant-numeric:tabular-nums}
+.tag{display:inline-block;padding:3px 12px;border-radius:999px;font-size:12.5px;margin-left:10px;vertical-align:8px;font-weight:600}
+.tag.ok{background:rgba(52,211,153,.18);color:#6ee7b7}
+.tag.crit{background:rgba(251,191,36,.18);color:#fcd34d}
+.tag.bad{background:rgba(255,77,77,.2);color:#fca5a5}
+.std{color:#a9bdd3;font-size:12.5px;margin-top:8px}
+.verdict{margin-top:10px;font-size:15px;line-height:1.75;color:#e9f1fa}
+.verdict.warn{color:#fca5a5}
+.sect{font-size:12.5px;color:#9fb3c8;margin-top:16px}
+.sens{margin-top:8px;font-size:13px;line-height:1.8}
+.sens .row{display:flex;align-items:center;gap:8px;margin:3px 0}
+.sens .nm{width:132px;flex:none;color:#cbd9e8}
+.sens .barwrap{position:relative;flex:1;height:12px;background:rgba(255,255,255,.07);border-radius:4px;overflow:hidden}
+.sens .bar{position:absolute;top:0;bottom:0;opacity:.85}
+.sens .bar.neg{background:#f87171;left:50%;transform:translateX(-100%)}
+.sens .bar.pos{background:#38bdf8;left:50%}
+.sens .val{width:72px;flex:none;text-align:right;font-variant-numeric:tabular-nums;color:#dbe7f3}
+.explain{white-space:pre-wrap;font-size:13.5px;line-height:1.85;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.08);border-radius:10px;padding:14px;margin-top:14px}
+.evtitle{font-size:14px;color:#e6eef7}
+.metrics,.note{font-size:12.5px;color:#a9bdd3;line-height:1.85;margin-top:8px}
+.ok{color:#6ee7b7}.bad{color:#fca5a5}
+@media (max-width:920px){
+  .layout{grid-template-columns:1fr;padding:8px 14px 24px}
+  .topbar{padding:14px 16px 6px}
+  .big{font-size:44px}
+}
 </style>
 </head>
 <body>
-<div class="wrap">
-  <h1>降雨条件下边坡稳定性 · 高斯过程代理模型</h1>
-  <div class="sub">CIEM 6980 · MSc Project · 训练数据：367 例 GeoStudio（SEEP/W + SLOPE/W）参数化渗流–稳定分析<br>
-    纯静态页面：整个预测在浏览器里算，不需要服务器。</div>
+<canvas id="bg"></canvas>
+<div class="shade"></div>
 
-  <div class="card">
+<header class="topbar">
+  <div class="brand">
+    <h1 data-i18n="app.title">降雨条件下边坡稳定性 · 高斯过程代理模型</h1>
+    <p data-i18n="app.sub"></p>
+  </div>
+  <div class="langsw" id="langsw">
+    <button data-lang="zh" class="on">简体</button>
+    <button data-lang="zht">繁體</button>
+    <button data-lang="en">English</button>
+  </div>
+</header>
+
+<main class="layout">
+  <section class="panel p-input">
     <div class="grid">
-      <div><label>土类</label>
-        <select id="soil"><option value="CDV">CDV（全风化火山岩）</option><option value="CDG">CDG（全风化花岗岩）</option></select></div>
-      <div><label>坡高 H (m)</label><input id="H" type="number" step="0.5" value="15" min="3" max="30"></div>
-      <div><label>坡角 β (°)</label><input id="beta" type="number" step="0.5" value="35" min="20" max="60"></div>
-      <div><label>地下水比 k = dh/H</label><input id="k" type="number" step="0.01" value="0" min="0" max="1"></div>
-      <div><label>饱和渗透系数 Ks (m/s)</label>
+      <div><label data-i18n="f.soil"></label>
+        <select id="soil"><option value="CDV" data-i18n="soil.cdv"></option><option value="CDG" data-i18n="soil.cdg"></option></select></div>
+      <div><label data-i18n="f.H"></label><input id="H" type="number" step="0.5" value="15" min="3" max="30"></div>
+      <div><label data-i18n="f.beta"></label><input id="beta" type="number" step="0.5" value="35" min="20" max="60"></div>
+      <div><label data-i18n="f.k"></label><input id="k" type="number" step="0.01" value="0" min="0" max="1"></div>
+      <div><label data-i18n="f.ks"></label>
         <select id="ks"><option value="1e-5">1e-5</option><option value="1e-6">1e-6</option><option value="1e-7">1e-7</option></select></div>
-      <div><label>暴雨时长 D (h)</label>
+      <div><label data-i18n="f.D"></label>
         <select id="D"><option>1</option><option>2</option><option>4</option><option>8</option><option selected>12</option><option>24</option><option>48</option></select></div>
     </div>
     <details>
-      <summary>进阶参数（默认按土类取值，一般不用动）</summary>
+      <summary data-i18n="f.adv"></summary>
       <div class="grid" style="margin-top:10px">
-        <div><label>黏聚力 c′ (kPa)</label><input id="cs" type="number" step="0.5" value="7.5"></div>
-        <div><label>内摩擦角 φ′ (°)</label><input id="phi" type="number" step="0.5" value="35"></div>
-        <div><label>雨强倍数 qmult</label><input id="qmult" type="number" step="0.05" value="1"></div>
+        <div><label data-i18n="f.cs"></label><input id="cs" type="number" step="0.5" value="7.5"></div>
+        <div><label data-i18n="f.phi"></label><input id="phi" type="number" step="0.5" value="35"></div>
+        <div><label data-i18n="f.qmult"></label><input id="qmult" type="number" step="0.05" value="1"></div>
       </div>
     </details>
-    <button onclick="doPredict()">预测最小安全系数 FoS_min</button>
-    <div class="res" id="res">
-      <div><span class="big" id="fmin">–</span><span class="tag" id="vv"></span></div>
+    <button class="btn" id="go" data-i18n="btn.predict"></button>
+  </section>
+
+  <section class="panel p-res">
+    <div id="ph" class="ph" data-i18n="r.ph"></div>
+    <div id="res" style="display:none">
+      <div class="bigrow"><span class="big" id="fmin">–</span><span class="tag" id="vv"></span></div>
       <div class="std" id="std"></div>
       <div class="verdict" id="verdict"></div>
       <div id="sensbox" style="display:none">
-        <div style="font-size:13px;color:#6b7280;margin-top:14px">局部敏感性（在当前点附近单个参数变化引起的 FoS_min 变化）</div>
+        <div class="sect" data-i18n="sens.title"></div>
         <div class="sens" id="sens"></div>
       </div>
       <div class="explain" id="explain"></div>
     </div>
-  </div>
+  </section>
 
-  <div class="card">
-    <b style="font-size:14px">模型评估</b>
+  <section class="panel p-eval">
+    <b class="evtitle" data-i18n="ev.title"></b>
     <div class="metrics" id="metrics"></div>
-    <div class="note" style="margin-top:8px" id="boundary"></div>
-  </div>
-</div>
+    <div class="note" id="boundary"></div>
+  </section>
+</main>
 
 <script src="gp_model.js"></script>
 <script>
 const M = window.GPMODEL;
 const SQ5 = Math.sqrt(5);
 
+/* ================= i18n ================= */
+const ZH = {
+ 'doc.title':'降雨边坡稳定 · 高斯过程代理模型',
+ 'app.title':'降雨条件下边坡稳定性 · 高斯过程代理模型',
+ 'app.sub':'CIEM 6980 · MSc Project · 训练数据：367 例 GeoStudio（SEEP/W + SLOPE/W）参数化渗流–稳定分析<br>纯静态页面：整个预测在浏览器里算，不需要服务器。',
+ 'f.soil':'土类','soil.cdv':'CDV（全风化火山岩）','soil.cdg':'CDG（全风化花岗岩）',
+ 'f.H':'坡高 H (m)','f.beta':'坡角 β (°)','f.k':'地下水比 k = dh/H','f.ks':'饱和渗透系数 Ks (m/s)','f.D':'暴雨时长 D (h)',
+ 'f.adv':'进阶参数（默认按土类取值，一般不用动）','f.cs':'黏聚力 c′ (kPa)','f.phi':'内摩擦角 φ′ (°)','f.qmult':'雨强倍数 qmult',
+ 'btn.predict':'预测最小安全系数 FoS_min',
+ 'r.ph':'填好左边的参数，点「预测」——这里会显示 FoS_min、局部敏感性和文字解读。',
+ 'r.std':'预测标准差 ±{sd}（GP 后验；越小表示训练数据里越有相似的算例）',
+ 'r.extrap':'⚠ 外推：超出训练范围（{w}）—— GP 在这里退回先验均值，数值不可信。',
+ 'r.tag0':'FoS < 1','r.tagCrit':'临界','r.tagExtrap':'外推 · 不可用',
+ 'r.b0':'低于 1：按该模型的判定，已经失稳',
+ 'r.b1':'1.00–1.10：勉强在安全线附近，余量很小',
+ 'r.b2':'1.10–1.30：有一定余量',
+ 'r.b3':'1.30 以上：余量较充足',
+ 'r.noteD':'注意：D 的扫描只在 H = 10 m、β = 40°、k = 0 的 CDV 几何上做过；别处的 D 影响是 GP 外推（标准差会变大），慎用。',
+ 'sens.title':'局部敏感性（在当前点附近单个参数变化引起的 FoS_min 变化）',
+ 's.beta':'β 每 +1°','s.H':'H 每 +1 m','s.k':'k 每 +0.1','s.ks':'Ks 每 ×10','s.D':'D 每翻倍','s.cs':'c′ 每 +1 kPa','s.phi':'φ′ 每 +1°','s.qmult':'qmult 每 +0.1',
+ 'ex.res':'【结果】{soil} 坡，H = {H} m，β = {beta}°，地下水比 k = {k}，Ks = {ks} m/s，暴雨时长 D = {D} h，c′ = {cs} kPa，φ′ = {phi}°，雨强倍数 {qmult}。',
+ 'ex.warn':'【警告】超出训练范围：{w}。这里的数值不可当作结论。',
+ 'ex.judge':'【判定】预测 FoS_min = {mu} ± {sd}，{band}。',
+ 'ex.top':'【主要因素】在当前工况附近，{name} 的影响最大（每单位变化 {d}）。详见上面的局部敏感性条形。',
+ 'ex.rem':'【提醒】这是统计代理模型的预测，不是设计依据；FoS 接近 1 时请回到 SEEP/W–SLOPE/W 重算。',
+ 'w.sep':'；',
+ 'w.H':'H 超出 {a}–{b} m','w.beta':'β 超出 {a}–{b}°','w.k':'k 超出 0–1','w.ks':'Ks 不在 1e-5 / 1e-6 / 1e-7 m/s 三档','w.D':'D 不在 1/2/4/8/12/24/48 h','w.cs':'c′ 超出 {a}–{b} kPa','w.phi':'φ′ 超出 {a}–{b}°','w.qmult':'qmult 超出 {a}–{b}',
+ 'ev.title':'模型评估',
+ 'ev.m1':'训练样本 n = {n}（CDV {ncv} / CDG {ncg}；其中 FoS_min < 1 的 30 例，< 1.1 的 46 例）<br>9 维输入：H、β、k、log10 Ks、D、土类、c′、φ′、qmult<br>5 折交叉验证：R² = {r2}，RMSE = {rmse}，MAE = {mae}，MAPE = {mape}%<br>核函数：ConstantKernel × Matérn 5/2（ARD，9 个长度尺度）+ WhiteKernel',
+ 'ev.m2':'适用边界：仅限训练范围（H 5–25 m、β 25–55°、k 0–1、Ks 1e-5–10⁻⁷ m/s、D 1–48 h、c′ 2.5–10 kPa、φ′ 32–39.5°、qmult 0.5–1.5）内的内插。<br>边界之外（尤其是没在训练里出现过的土类）请勿当作结论。<br>自检：{s}',
+ 'ev.pass':'通过（JS 预测与 Python sklearn 参考值一致）','ev.fail':'失败（JS 与 Python 不一致，请勿使用）',
+ 'alert.num':'请填写有效的数字'
+};
+const EN = {
+ 'doc.title':'Rainfall Slope Stability · Gaussian Process Surrogate Model',
+ 'app.title':'Slope Stability under Rainfall · Gaussian Process Surrogate Model',
+ 'app.sub':'CIEM 6980 · MSc Project · Training data: 367 GeoStudio (SEEP/W + SLOPE/W) parametric seepage–stability analyses<br>Pure static page: the whole prediction runs in your browser, no server needed.',
+ 'f.soil':'Soil type','soil.cdv':'CDV (completely decomposed volcanic)','soil.cdg':'CDG (completely decomposed granite)',
+ 'f.H':'Slope height H (m)','f.beta':'Slope angle β (°)','f.k':'Groundwater ratio k = dh/H','f.ks':'Saturated permeability Ks (m/s)','f.D':'Rainstorm duration D (h)',
+ 'f.adv':'Advanced parameters (defaults follow the soil type; usually no need to change)','f.cs':'Cohesion c′ (kPa)','f.phi':'Friction angle φ′ (°)','f.qmult':'Rainfall intensity factor qmult',
+ 'btn.predict':'Predict minimum factor of safety FoS_min',
+ 'r.ph':'Fill in the parameters on the left and press “Predict” — FoS_min, local sensitivities and a plain-language reading will appear here.',
+ 'r.std':'Predictive std ±{sd} (GP posterior; smaller = similar cases exist in the training data)',
+ 'r.extrap':'⚠ Extrapolation: outside the training range ({w}) — the GP falls back to the prior mean; the value is not reliable.',
+ 'r.tag0':'FoS < 1','r.tagCrit':'Marginal','r.tagExtrap':'Extrapolation · not usable',
+ 'r.b0':'below 1: unstable by this model',
+ 'r.b1':'1.00–1.10: barely around the safety line, very small margin',
+ 'r.b2':'1.10–1.30: some margin',
+ 'r.b3':'above 1.30: comfortable margin',
+ 'r.noteD':'Note: the D sweep was only done for the CDV geometry H = 10 m, β = 40°, k = 0; elsewhere the D effect is a GP extrapolation (larger std) — use with care.',
+ 'sens.title':'Local sensitivity (change in FoS_min for a unit change of one parameter near the current point)',
+ 's.beta':'β per +1°','s.H':'H per +1 m','s.k':'k per +0.1','s.ks':'Ks per ×10','s.D':'D per doubling','s.cs':'c′ per +1 kPa','s.phi':'φ′ per +1°','s.qmult':'qmult per +0.1',
+ 'ex.res':'[Result] {soil} slope, H = {H} m, β = {beta}°, groundwater ratio k = {k}, Ks = {ks} m/s, rainstorm duration D = {D} h, c′ = {cs} kPa, φ′ = {phi}°, rainfall factor {qmult}.',
+ 'ex.warn':'[Warning] Outside the training range: {w}. These numbers must not be treated as a conclusion.',
+ 'ex.judge':'[Verdict] Predicted FoS_min = {mu} ± {sd}, {band}.',
+ 'ex.top':'[Main factor] Near the current condition, {name} has the largest influence ({d} per unit change). See the sensitivity bars above.',
+ 'ex.rem':'[Reminder] This is a statistical surrogate prediction, not a design basis; when FoS is close to 1, recompute in SEEP/W–SLOPE/W.',
+ 'w.sep':'; ',
+ 'w.H':'H outside {a}–{b} m','w.beta':'β outside {a}–{b}°','w.k':'k outside 0–1','w.ks':'Ks not one of 1e-5 / 1e-6 / 1e-7 m/s','w.D':'D not one of 1/2/4/8/12/24/48 h','w.cs':'c′ outside {a}–{b} kPa','w.phi':'φ′ outside {a}–{b}°','w.qmult':'qmult outside {a}–{b}',
+ 'ev.title':'Model evaluation',
+ 'ev.m1':'Training samples n = {n} (CDV {ncv} / CDG {ncg}; 30 cases with FoS_min < 1, 46 with < 1.1)<br>9 inputs: H, β, k, log10 Ks, D, soil type, c′, φ′, qmult<br>5-fold cross-validation: R² = {r2}, RMSE = {rmse}, MAE = {mae}, MAPE = {mape}%<br>Kernel: ConstantKernel × Matérn 5/2 (ARD, 9 length scales) + WhiteKernel',
+ 'ev.m2':'Domain: interpolation only within the training range (H 5–25 m, β 25–55°, k 0–1, Ks 1e-5–10⁻⁷ m/s, D 1–48 h, c′ 2.5–10 kPa, φ′ 32–39.5°, qmult 0.5–1.5).<br>Outside these bounds (especially soil types not seen in training) do not treat the output as a conclusion.<br>Self-test: {s}',
+ 'ev.pass':'passed (JS predictions match the Python sklearn reference)','ev.fail':'FAILED (JS and Python disagree — do not use)',
+ 'alert.num':'Please enter valid numbers'
+};
+const PAIRS = '稳穩 边邊 条條 过過 训訓 练練 数數 据據 渗滲 纯純 静靜 态態 页頁 个個 预預 测測 浏瀏 览覽 务務 类類 风風 岗崗 饱飽 时時 长長 进進 阶階 认認 动動 内內 强強 后後 验驗 范範 围圍 这這 于於 该該 经經 线線 余餘 临臨 当當 点點 单單 变變 结結 论論 标標 准準 响響 详詳 见見 统統 计計 设設 请請 评評 样樣 维維 输輸 证證 适適 仅僅 没沒 现現 检檢 与與 败敗 会會 显顯 读讀 里裡 开開 关關 间間 对對 应應 难難 从從 实實 际際 处處 复復 种種 节節 题題 独獨 项項 两兩 语語 试試 误誤 说說 许許 访訪 让讓 浅浅 层层 载載 达達 场場 优優 势勢 积積 简簡 杂雜 广廣 经經';
+const CHMAP = {};
+for (const p of PAIRS.split(' ')) if (p.length >= 2) CHMAP[p[0]] = p[1];
+const PHR = [['默认','預設'],['服务器','伺服器'],['浏览器','瀏覽器'],['系数','係數'],['关系','關係']];
+function toTrad(s) { let o = String(s); for (const [a, b] of PHR) o = o.split(a).join(b); let r = ''; for (const ch of o) r += CHMAP[ch] || ch; return r; }
+const DICT = { zh: ZH, zht: {}, en: EN };
+for (const k in ZH) DICT.zht[k] = toTrad(ZH[k]);
+let LANG = 'zh';
+function tr(key, vars) {
+  let s = (DICT[LANG] && DICT[LANG][key]) || ZH[key] || key;
+  if (vars) for (const k in vars) s = s.split('{' + k + '}').join(vars[k]);
+  return s;
+}
+
+/* ================= GP ================= */
 function kern(a, b) {
   const l = M.kernel.lengthscale, d = M.dims;
   let r2 = 0;
@@ -111,128 +229,328 @@ function gpPredict(x) {
 }
 
 const R = M.ranges;
+function $(id) { return document.getElementById(id); }
 function readInputs() {
-  const soil = document.getElementById('soil').value;
-  return { soil, H: +document.getElementById('H').value, beta: +document.getElementById('beta').value,
-    k: +document.getElementById('k').value, ks: +document.getElementById('ks').value, D: +document.getElementById('D').value,
-    cs: +document.getElementById('cs').value, phi: +document.getElementById('phi').value, qmult: +document.getElementById('qmult').value };
+  return { soil: $('soil').value, H: +$('H').value, beta: +$('beta').value,
+    k: +$('k').value, ks: +$('ks').value, D: +$('D').value,
+    cs: +$('cs').value, phi: +$('phi').value, qmult: +$('qmult').value };
 }
 function toX(p) {
   return [p.H, p.beta, p.k, Math.log10(p.ks), p.D, p.soil === 'CDG' ? 1 : 0, p.cs, p.phi, p.qmult];
 }
 function warnList(p) {
   const w = [];
-  if (!(p.H >= R.H[0] && p.H <= R.H[1])) w.push('H 超出 ' + R.H[0] + '–' + R.H[1] + ' m');
-  if (!(p.beta >= R.beta[0] && p.beta <= R.beta[1])) w.push('β 超出 ' + R.beta[0] + '–' + R.beta[1] + '°');
-  if (!(p.k >= 0 && p.k <= 1)) w.push('k 超出 0–1');
-  if (!M.ks_levels.some(v => Math.abs(v - p.ks) < 1e-12)) w.push('Ks 不在 1e-5 / 1e-6 / 1e-7 m/s 三档');
-  if (!M.D_levels.some(v => Math.abs(v - p.D) < 1e-9)) w.push('D 不在 1/2/4/8/12/24/48 h');
-  if (!(p.cs >= R.cs[0] && p.cs <= R.cs[1])) w.push('c′ 超出 ' + R.cs[0] + '–' + R.cs[1] + ' kPa');
-  if (!(p.phi >= R.phi[0] && p.phi <= R.phi[1])) w.push('φ′ 超出 ' + R.phi[0] + '–' + R.phi[1] + '°');
-  if (!(p.qmult >= R.qmult[0] && p.qmult <= R.qmult[1])) w.push('qmult 超出 ' + R.qmult[0] + '–' + R.qmult[1]);
+  if (!(p.H >= R.H[0] && p.H <= R.H[1])) w.push({ key: 'w.H', vars: { a: R.H[0], b: R.H[1] } });
+  if (!(p.beta >= R.beta[0] && p.beta <= R.beta[1])) w.push({ key: 'w.beta', vars: { a: R.beta[0], b: R.beta[1] } });
+  if (!(p.k >= 0 && p.k <= 1)) w.push({ key: 'w.k' });
+  if (!M.ks_levels.some(v => Math.abs(v - p.ks) < 1e-12)) w.push({ key: 'w.ks' });
+  if (!M.D_levels.some(v => Math.abs(v - p.D) < 1e-9)) w.push({ key: 'w.D' });
+  if (!(p.cs >= R.cs[0] && p.cs <= R.cs[1])) w.push({ key: 'w.cs', vars: { a: R.cs[0], b: R.cs[1] } });
+  if (!(p.phi >= R.phi[0] && p.phi <= R.phi[1])) w.push({ key: 'w.phi', vars: { a: R.phi[0], b: R.phi[1] } });
+  if (!(p.qmult >= R.qmult[0] && p.qmult <= R.qmult[1])) w.push({ key: 'w.qmult', vars: { a: R.qmult[0], b: R.qmult[1] } });
   return w;
 }
-function band(m) {
-  if (m < 1.0) return '低于 1：按该模型的判定，已经失稳';
-  if (m < 1.1) return '1.00–1.10：勉强在安全线附近，余量很小';
-  if (m < 1.3) return '1.10–1.30：有一定余量';
-  return '1.30 以上：余量较充足';
-}
+function warnText(ws) { return ws.map(o => tr(o.key, o.vars)).join(tr('w.sep')); }
+function bandKey(m) { return m < 1 ? 'r.b0' : (m < 1.1 ? 'r.b1' : (m < 1.3 ? 'r.b2' : 'r.b3')); }
 const fmt = (x, n) => Number(x).toFixed(n);
 const sgn = (x, n) => (x >= 0 ? '+' : '') + Number(x).toFixed(n);
 
-let last = null;
-function doPredict() {
-  const p = readInputs();
-  if (Object.values(p).some(v => typeof v === 'number' && !isFinite(v))) { alert('请填写有效的数字'); return; }
-  const x = toX(p);
-  const r = gpPredict(x);
-  const warns = warnList(p);
-  const note = (Math.abs(p.D - 12) > 1e-9 && !(Math.abs(p.H - 10) < 1e-9 && Math.abs(p.beta - 40) < 1e-9 && Math.abs(p.k) < 1e-9 && p.soil === 'CDV'))
-    ? '注意：D 的扫描只在 H = 10 m、β = 40°、k = 0 的 CDV 几何上做过；别处的 D 影响是 GP 外推（标准差会变大），慎用。' : '';
-  const verdictBase = band(r.mu);
-  last = { p, r, warns };
-
-  document.getElementById('res').style.display = 'block';
-  document.getElementById('fmin').textContent = fmt(r.mu, 3);
-  document.getElementById('std').textContent = '预测标准差 ±' + fmt(r.sd, 3) + '（GP 后验；越小表示训练数据里越有相似的算例）';
-  const v = document.getElementById('verdict');
-  v.textContent = warns.length ? ('⚠ 外推：超出训练范围（' + warns.join('；') + '）—— GP 在这里退回先验均值，数值不可信。' + note) : verdictBase + (note ? '　' + note : '');
-  v.style.color = warns.length ? '#b91c1c' : '#111827';
-  const vv = document.getElementById('vv');
-  vv.textContent = warns.length ? '外推 · 不可用' : (r.mu < 1 ? 'FoS < 1' : (r.mu < 1.1 ? '临界' : ''));
-  vv.style.display = vv.textContent ? 'inline-block' : 'none';
-  vv.style.background = warns.length ? '#fee2e2' : '#e0e7ff'; vv.style.color = warns.length ? '#991b1b' : '#3730a3';
-
-  // local sensitivity
-  const specs = [
-    ['β 每 +1°', 1, (q, h) => { q.beta += h; }, 0.5],
-    ['H 每 +1 m', 2, (q, h) => { q.H += h; }, 0.5],
-    ['k 每 +0.1', 3, (q, h) => { q.k += h; }, 0.02],
-    ['Ks 每 ×10', 4, (q, h) => { q.ks *= Math.pow(10, h); }, 1],
-    ['D 每翻倍', 5, (q, h) => { q.D *= Math.pow(2, h); }, 0.5],
-    ['c′ 每 +1 kPa', 6, (q, h) => { q.cs += h; }, 1],
-    ['φ′ 每 +1°', 7, (q, h) => { q.phi += h; }, 1],
-    ['qmult 每 +0.1', 8, (q, h) => { q.qmult += h; }, 0.05],
-  ];
-  const vals = [];
-  for (const [name, , mut, h] of specs) {
-    const q1 = Object.assign({}, p), q2 = Object.assign({}, p);
-    mut(q1, h); mut(q2, -h);
-    const d = gpPredict(toX(q1)).mu - gpPredict(toX(q2)).mu;
-    vals.push({ name, d: d / (2 * h) });
-  }
-  const maxAbs = Math.max(1e-6, ...vals.map(o => Math.abs(o.d)));
-  document.getElementById('sens').innerHTML = vals.map(o => {
-    const pct = Math.min(50, 50 * Math.abs(o.d) / maxAbs);
-    return '<div class="row"><span class="nm">' + o.name + '</span><span class="barwrap"><span class="bar ' + (o.d < 0 ? 'neg' : 'pos') + '" style="width:' + pct.toFixed(1) + '%' + (o.d < 0 ? ';transform:translateX(-100%)' : '') + '"></span></span><span class="val">' + sgn(o.d, 3) + '</span></div>';
-  }).join('');
-  document.getElementById('sensbox').style.display = 'block';
-
-  // rule-based explanation
-  const ex = [];
-  ex.push('【结果】' + (p.soil === 'CDG' ? 'CDG（全风化花岗岩）' : 'CDV（全风化火山岩）') + ' 坡，H = ' + p.H + ' m，β = ' + p.beta + '°，地下水比 k = ' + p.k + '，Ks = ' + p.ks + ' m/s，暴雨时长 D = ' + p.D + ' h，c′ = ' + p.cs + ' kPa，φ′ = ' + p.phi + '°，雨强倍数 ' + p.qmult + '。');
-  ex.push(warns.length ? ('【警告】超出训练范围：' + warns.join('；') + '。这里的数值不可当作结论。') : ('【判定】预测 FoS_min = ' + fmt(r.mu, 3) + ' ± ' + fmt(r.sd, 3) + '，' + verdictBase + '。'));
-  if (!warns.length) {
-    const top = vals.slice().sort((a, b) => Math.abs(b.d) - Math.abs(a.d))[0];
-    ex.push('【主要因素】在当前工况附近，' + top.name.trim() + ' 的影响最大（每单位变化 ' + sgn(top.d, 3) + '）。详见上面的局部敏感性条形。');
-    ex.push('【提醒】这是统计代理模型的预测，不是设计依据；FoS 接近 1 时请回到 SEEP/W–SLOPE/W 重算。' + (note ? '\n' + note : ''));
-  }
-  document.getElementById('explain').style.display = 'block';
-  document.getElementById('explain').textContent = ex.join('\n');
-
-  // emoji-free footnote on reliability
-  const tag = document.getElementById('std');
-  tag.title = 'GP 后验标准差';
-}
-
-// soil presets
-document.getElementById('soil').addEventListener('change', () => {
-  const cdg = document.getElementById('soil').value === 'CDG';
-  document.getElementById('cs').value = cdg ? 2.5 : 7.5;
-  document.getElementById('phi').value = cdg ? 39.5 : 35;
-});
-
-// metrics
+/* ================= evaluation ================= */
 const gp = (M.cv.results || []).find(o => o.model.startsWith('Gaussian')) || {};
 const nCDG = M.X.filter(r => r[5] === 1).length, nCDV = M.n - nCDG;
-document.getElementById('metrics').innerHTML =
-  '训练样本 n = ' + M.n + '（CDV ' + nCDV + ' / CDG ' + nCDG + '；其中 FoS_min < 1 的 30 例，< 1.1 的 46 例）<br>' +
-  '9 维输入：H、β、k、log10 Ks、D、土类、c′、φ′、qmult<br>' +
-  '5 折交叉验证：R² = ' + (gp.r2 || 0).toFixed(4) + '，RMSE = ' + (gp.rmse || 0).toFixed(4) + '，MAE = ' + (gp.mae || 0).toFixed(4) + '，MAPE = ' + (gp.mape || 0).toFixed(2) + '%<br>' +
-  '核函数：ConstantKernel × Matérn 5/2（ARD，9 个长度尺度）+ WhiteKernel';
-document.getElementById('boundary').innerHTML =
-  '适用边界：仅限训练范围（H 5–25 m、β 25–55°、k 0–1、Ks 1e-5–10⁻⁷ m/s、D 1–48 h、c′ 2.5–10 kPa、φ′ 32–39.5°、qmult 0.5–1.5）内的内插。<br>' +
-  '边界之外（尤其是没在训练里出现过的土类）请勿当作结论。<br>' +
-  '自检：' + selfTest();
-
 function selfTest() {
-  const out = M.ref.map(r => {
+  return M.ref.every(r => {
     const q = gpPredict(r.x);
     return Math.abs(q.mu - r.mu) < 1e-3 && Math.abs(q.sd - r.sd) <= 1e-4 + 0.02 * r.sd;
   });
-  return out.every(Boolean) ? '通过（JS 预测与 Python sklearn 参考值一致）' : '失败（JS 与 Python 不一致，请勿使用）';
 }
+const selfOK = selfTest();
+function renderMetrics() {
+  $('metrics').innerHTML = tr('ev.m1', { n: M.n, ncv: nCDV, ncg: nCDG,
+    r2: (gp.r2 || 0).toFixed(4), rmse: (gp.rmse || 0).toFixed(4), mae: (gp.mae || 0).toFixed(4), mape: (gp.mape || 0).toFixed(2) });
+  const s = '<span class="' + (selfOK ? 'ok' : 'bad') + '">' + tr(selfOK ? 'ev.pass' : 'ev.fail') + '</span>';
+  $('boundary').innerHTML = tr('ev.m2', { s });
+}
+
+/* ================= predict ================= */
+let last = null;
+function doPredict() {
+  const p = readInputs();
+  if (Object.values(p).some(v => typeof v === 'number' && !isFinite(v))) { alert(tr('alert.num')); return; }
+  const r = gpPredict(toX(p));
+  const warns = warnList(p);
+  const note = (Math.abs(p.D - 12) > 1e-9 && !(Math.abs(p.H - 10) < 1e-9 && Math.abs(p.beta - 40) < 1e-9 && Math.abs(p.k) < 1e-9 && p.soil === 'CDV'));
+  const specs = [
+    ['s.beta', (q, h) => { q.beta += h; }, 0.5],
+    ['s.H', (q, h) => { q.H += h; }, 0.5],
+    ['s.k', (q, h) => { q.k += h; }, 0.02],
+    ['s.ks', (q, h) => { q.ks *= Math.pow(10, h); }, 1],
+    ['s.D', (q, h) => { q.D *= Math.pow(2, h); }, 0.5],
+    ['s.cs', (q, h) => { q.cs += h; }, 1],
+    ['s.phi', (q, h) => { q.phi += h; }, 1],
+    ['s.qmult', (q, h) => { q.qmult += h; }, 0.05],
+  ];
+  const vals = [];
+  for (const [key, mut, h] of specs) {
+    const q1 = Object.assign({}, p), q2 = Object.assign({}, p);
+    mut(q1, h); mut(q2, -h);
+    vals.push({ key, d: (gpPredict(toX(q1)).mu - gpPredict(toX(q2)).mu) / (2 * h) });
+  }
+  last = { p, r, warns, note, vals };
+  scene.H = p.H; scene.beta = p.beta; scene.k = p.k; scene.qmult = p.qmult; scene.D = p.D; scene.soil = p.soil;
+  scene.fos = warns.length ? null : r.mu;
+  renderResult();
+}
+
+function renderResult() {
+  if (!last) return;
+  const { p, r, warns, note, vals } = last;
+  $('ph').style.display = 'none';
+  $('res').style.display = 'block';
+  $('fmin').textContent = fmt(r.mu, 3);
+  $('std').textContent = tr('r.std', { sd: fmt(r.sd, 3) });
+  const vv = $('vv');
+  if (warns.length) { vv.textContent = tr('r.tagExtrap'); vv.className = 'tag bad'; }
+  else if (r.mu < 1) { vv.textContent = tr('r.tag0'); vv.className = 'tag bad'; }
+  else if (r.mu < 1.1) { vv.textContent = tr('r.tagCrit'); vv.className = 'tag crit'; }
+  else { vv.textContent = ''; vv.className = 'tag'; }
+  vv.style.display = vv.textContent ? 'inline-block' : 'none';
+  const wt = warnText(warns);
+  const v = $('verdict');
+  if (warns.length) { v.textContent = tr('r.extrap', { w: wt }) + (note ? ' ' + tr('r.noteD') : ''); v.className = 'verdict warn'; }
+  else { v.textContent = tr(bandKey(r.mu)) + (note ? '　' + tr('r.noteD') : ''); v.className = 'verdict'; }
+  const maxAbs = Math.max(1e-6, ...vals.map(o => Math.abs(o.d)));
+  $('sens').innerHTML = vals.map(o => {
+    const pct = Math.min(50, 50 * Math.abs(o.d) / maxAbs);
+    return '<div class="row"><span class="nm">' + tr(o.key) + '</span><span class="barwrap"><span class="bar ' + (o.d < 0 ? 'neg' : 'pos') + '" style="width:' + pct.toFixed(1) + '%"></span></span><span class="val">' + sgn(o.d, 3) + '</span></div>';
+  }).join('');
+  $('sensbox').style.display = 'block';
+  const ex = [];
+  const soilName = p.soil === 'CDG' ? tr('soil.cdg') : tr('soil.cdv');
+  ex.push(tr('ex.res', { soil: soilName, H: p.H, beta: p.beta, k: p.k, ks: p.ks, D: p.D, cs: p.cs, phi: p.phi, qmult: p.qmult }));
+  if (warns.length) ex.push(tr('ex.warn', { w: wt }));
+  else {
+    ex.push(tr('ex.judge', { mu: fmt(r.mu, 3), sd: fmt(r.sd, 3), band: tr(bandKey(r.mu)) }));
+    const top = vals.slice().sort((a, b) => Math.abs(b.d) - Math.abs(a.d))[0];
+    ex.push(tr('ex.top', { name: tr(top.key), d: sgn(top.d, 3) }));
+    ex.push(tr('ex.rem') + (note ? '\n' + tr('r.noteD') : ''));
+  }
+  $('explain').textContent = ex.join('\n');
+  $('explain').style.display = 'block';
+}
+
+/* ================= language ================= */
+function applyLang(l) {
+  LANG = l;
+  document.documentElement.lang = l === 'en' ? 'en' : (l === 'zht' ? 'zh-Hant' : 'zh-CN');
+  document.title = tr('doc.title');
+  document.querySelectorAll('[data-i18n]').forEach(el => { el.innerHTML = tr(el.getAttribute('data-i18n')); });
+  document.querySelectorAll('#langsw button').forEach(b => b.classList.toggle('on', b.getAttribute('data-lang') === l));
+  renderMetrics();
+  if (last) renderResult();
+}
+
+/* ================= UI hooks ================= */
+function syncScene() {
+  const p = readInputs();
+  scene.H = isFinite(p.H) ? p.H : scene.H;
+  scene.beta = isFinite(p.beta) ? p.beta : scene.beta;
+  scene.k = isFinite(p.k) ? p.k : scene.k;
+  scene.qmult = isFinite(p.qmult) ? p.qmult : scene.qmult;
+  scene.D = p.D; scene.soil = p.soil;
+  scene.fos = null;
+}
+$('go').addEventListener('click', doPredict);
+$('soil').addEventListener('change', () => {
+  const cdg = $('soil').value === 'CDG';
+  $('cs').value = cdg ? 2.5 : 7.5;
+  $('phi').value = cdg ? 39.5 : 35;
+});
+['soil', 'H', 'beta', 'k', 'ks', 'D', 'cs', 'phi', 'qmult'].forEach(id => $(id).addEventListener('input', syncScene));
+document.querySelectorAll('#langsw button').forEach(b => b.addEventListener('click', () => applyLang(b.getAttribute('data-lang'))));
+
+/* ================= dynamic background: rainy real-ish slope ================= */
+const cv = $('bg');
+const cx = cv.getContext('2d');
+let VW = 0, VH = 0, DPR = 1;
+function resize() {
+  DPR = Math.min(2, window.devicePixelRatio || 1);
+  VW = window.innerWidth; VH = window.innerHeight;
+  cv.width = Math.round(VW * DPR); cv.height = Math.round(VH * DPR);
+  cx.setTransform(DPR, 0, 0, DPR, 0, 0);
+}
+window.addEventListener('resize', resize);
+resize();
+
+const scene = { H: 15, beta: 35, k: 0, qmult: 1, D: 12, ks: 1e-5, soil: 'CDV', fos: null };
+
+function rnd(seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
+const rng = rnd(20261228);
+const clouds = Array.from({ length: 12 }, () => ({ x: rng(), y: 0.03 + rng() * 0.30, r: 0.10 + rng() * 0.17, v: 0.004 + rng() * 0.008, a: 0.05 + rng() * 0.08 }));
+const drops = Array.from({ length: 520 }, () => ({ x: rng(), y: rng(), v: 0.55 + rng() * 0.75, w: 0.5 + rng() * 1.2, len: 11 + rng() * 18 }));
+const blades = Array.from({ length: 260 }, () => ({ f: rng(), len: 7 + rng() * 15, ph: rng() * 6.283, tone: rng() }));
+const speck = Array.from({ length: 240 }, () => ({ x: rng(), y: rng(), r: 0.6 + rng() * 1.7, a: 0.04 + rng() * 0.10 }));
+const trees = Array.from({ length: 9 }, (_, i) => ({ f: 0.05 + i * 0.105 + rng() * 0.03, h: 0.65 + rng() * 0.7, ph: rng() * 6.283 }));
+
+function hillGeom(W, Hh) {
+  const groundY = Hh * 0.86;
+  const toeX = Math.max(40, W * 0.20);
+  const pxPerM = Hh / 38;
+  let Hpx = Math.min(scene.H * pxPerM, Hh * 0.56);
+  const beta = Math.max(15, Math.min(80, scene.beta));
+  let run = Hpx / Math.tan(beta * Math.PI / 180);
+  const maxRun = Math.max(60, W * 0.96 - toeX);
+  if (run > maxRun) { run = maxRun; Hpx = run * Math.tan(beta * Math.PI / 180); }
+  const crestX = toeX + run, crestY = groundY - Hpx;
+  const backY = crestY - Hpx * 0.24;
+  const surfY = x => x <= toeX ? groundY : (x <= crestX ? groundY + (crestY - groundY) * (x - toeX) / (crestX - toeX) : crestY + (backY - crestY) * (x - crestX) / (W - crestX));
+  return { groundY, toeX, Hpx, run, crestX, crestY, backY, surfY };
+}
+
+function ridge(baseY, amp, freq, ph, col) {
+  cx.beginPath(); cx.moveTo(0, VH);
+  for (let x = 0; x <= VW; x += 14) {
+    const y = baseY - amp * (Math.sin(x * freq + ph) * 0.6 + Math.sin(x * freq * 2.3 + ph * 1.7) * 0.4);
+    cx.lineTo(x, y);
+  }
+  cx.lineTo(VW, VH); cx.closePath(); cx.fillStyle = col; cx.fill();
+}
+function drawTree(x, y, h, sway) {
+  cx.fillStyle = 'rgba(20,38,28,.94)';
+  cx.fillRect(x - 1.6, y - h * 0.34, 3.2, h * 0.36);
+  cx.beginPath(); cx.moveTo(x, y - h); cx.lineTo(x + h * 0.26 + sway, y - h * 0.30); cx.lineTo(x - h * 0.26 + sway, y - h * 0.30); cx.closePath(); cx.fill();
+  cx.beginPath(); cx.moveTo(x, y - h * 0.74); cx.lineTo(x + h * 0.35 + sway, y - h * 0.06); cx.lineTo(x - h * 0.35 + sway, y - h * 0.06); cx.closePath(); cx.fill();
+}
+
+function draw(ts) {
+  const t = ts / 1000;
+  const W = VW, Hh = VH;
+  const g = hillGeom(W, Hh);
+  // --- sky ---
+  const sg = cx.createLinearGradient(0, 0, 0, Hh);
+  sg.addColorStop(0, '#09131f'); sg.addColorStop(0.32, '#1a3046'); sg.addColorStop(0.62, '#3c5366'); sg.addColorStop(1, '#141f2b');
+  cx.fillStyle = sg; cx.fillRect(0, 0, W, Hh);
+  const hg = cx.createRadialGradient(W * 0.68, Hh * 0.58, 0, W * 0.68, Hh * 0.58, Math.max(W, Hh) * 0.55);
+  hg.addColorStop(0, 'rgba(190,215,235,.16)'); hg.addColorStop(1, 'rgba(190,215,235,0)');
+  cx.fillStyle = hg; cx.fillRect(0, 0, W, Hh);
+  // --- clouds ---
+  for (const c of clouds) {
+    const x = (((c.x + t * c.v) % 1.25) - 0.12) * W, y = c.y * Hh, r = c.r * W;
+    const cg = cx.createRadialGradient(x, y, 0, x, y, r);
+    cg.addColorStop(0, 'rgba(150,170,190,' + c.a.toFixed(3) + ')'); cg.addColorStop(1, 'rgba(150,170,190,0)');
+    cx.fillStyle = cg; cx.beginPath(); cx.arc(x, y, r, 0, 6.2832); cx.fill();
+  }
+  // --- far ridges ---
+  ridge(Hh * 0.58, Hh * 0.085, 0.0035, 1.3, 'rgba(40,62,82,.72)');
+  ridge(Hh * 0.64, Hh * 0.060, 0.0052, 2.1, 'rgba(28,46,64,.86)');
+
+  // --- hill body ---
+  const bodyPath = () => { cx.beginPath(); cx.moveTo(0, g.groundY); cx.lineTo(g.toeX, g.groundY); cx.lineTo(g.crestX, g.crestY); cx.lineTo(W, g.backY); cx.lineTo(W, Hh); cx.lineTo(0, Hh); cx.closePath(); };
+  bodyPath();
+  const bg = cx.createLinearGradient(0, g.crestY, 0, Hh);
+  bg.addColorStop(0, '#6a5945'); bg.addColorStop(0.35, '#4b3f33'); bg.addColorStop(1, '#201d1a');
+  cx.fillStyle = bg; cx.fill();
+
+  // --- interior (clipped) ---
+  cx.save(); bodyPath(); cx.clip();
+  const k = Math.max(0, Math.min(1, scene.k));
+  // wet darkening grows with k and rain
+  if (k > 0.001) { cx.fillStyle = 'rgba(10,20,30,' + (0.10 + 0.25 * k).toFixed(3) + ')'; cx.fillRect(0, g.crestY, W, Hh - g.crestY); }
+  // strata lines
+  for (let i = 1; i <= 5; i++) {
+    const off = i * g.Hpx * 0.16 + 14;
+    cx.beginPath();
+    for (let x = 0; x <= W; x += 16) {
+      const y = g.surfY(x) + off + Math.sin(x * 0.006 + i) * 4;
+      if (x === 0) cx.moveTo(x, y); else cx.lineTo(x, y);
+    }
+    cx.strokeStyle = 'rgba(0,0,0,.20)'; cx.lineWidth = 1.6; cx.stroke();
+    cx.strokeStyle = 'rgba(255,230,200,.05)'; cx.lineWidth = 1; cx.stroke();
+  }
+  // speckles
+  const topY = g.backY, spanY = Hh - topY;
+  for (const s of speck) {
+    cx.beginPath(); cx.arc(s.x * W, topY + s.y * spanY, s.r, 0, 6.2832);
+    cx.fillStyle = (s.r > 1.5 ? 'rgba(255,240,220,' : 'rgba(0,0,0,') + s.a.toFixed(3) + ')'; cx.fill();
+  }
+  // saturated zone + water table
+  if (k > 0.001) {
+    const wl = g.groundY - g.Hpx * k;
+    cx.fillStyle = 'rgba(56,130,220,.20)'; cx.fillRect(0, wl, W, Hh - wl);
+    const xw = g.toeX + g.run * k;
+    cx.beginPath(); cx.moveTo(xw, wl); cx.lineTo(W, wl);
+    cx.setLineDash([10, 7]); cx.lineWidth = 2; cx.strokeStyle = 'rgba(125,211,252,.85)'; cx.stroke(); cx.setLineDash([]);
+  }
+  // slip surface
+  const fos = scene.fos;
+  if (fos != null && isFinite(fos)) {
+    const col = fos < 1 ? '255,77,77' : (fos < 1.1 ? '255,122,69' : (fos < 1.3 ? '251,191,36' : '52,211,153'));
+    const pulse = 0.62 + 0.28 * Math.sin(t * 2.6);
+    const mx = (g.toeX + g.crestX) / 2, my = (g.groundY + g.crestY) / 2 + g.Hpx * 0.42;
+    cx.beginPath(); cx.moveTo(g.crestX, g.crestY); cx.quadraticCurveTo(mx, my, g.toeX, g.groundY); cx.closePath();
+    cx.fillStyle = 'rgba(' + col + ',0.10)'; cx.fill();
+    cx.beginPath(); cx.moveTo(g.crestX, g.crestY); cx.quadraticCurveTo(mx, my, g.toeX, g.groundY);
+    cx.lineWidth = 4; cx.lineCap = 'round'; cx.strokeStyle = 'rgba(' + col + ',' + pulse.toFixed(2) + ')';
+    cx.shadowColor = 'rgba(' + col + ',.9)'; cx.shadowBlur = 18; cx.stroke(); cx.shadowBlur = 0;
+  }
+  cx.restore();
+
+  // --- surface: slope outline + grass on plateau ---
+  cx.beginPath(); cx.moveTo(0, g.groundY); cx.lineTo(g.toeX, g.groundY); cx.lineTo(g.crestX, g.crestY); cx.lineTo(W, g.backY);
+  cx.strokeStyle = 'rgba(16,26,20,.6)'; cx.lineWidth = 2; cx.stroke();
+  cx.beginPath(); cx.moveTo(g.crestX, g.crestY); cx.lineTo(W, g.backY);
+  cx.strokeStyle = '#3f7a45'; cx.lineWidth = 5; cx.lineCap = 'round'; cx.stroke();
+  // slope face lit edge
+  cx.beginPath(); cx.moveTo(g.toeX, g.groundY); cx.lineTo(g.crestX, g.crestY);
+  cx.strokeStyle = 'rgba(190,165,130,.22)'; cx.lineWidth = 2; cx.stroke();
+
+  const wind = 0.55 + 0.45 * Math.sin(t * 0.9) + 0.25 * Math.sin(t * 2.3);
+  for (const b of blades) {
+    const x = g.crestX + b.f * (W - g.crestX);
+    const y = g.crestY + (g.backY - g.crestY) * b.f + 2;
+    const sway = Math.sin(t * 1.6 + b.ph + x * 0.012) * (0.35 + 0.25 * wind) + wind * 0.35;
+    cx.strokeStyle = b.tone < 0.33 ? '#3a6b3c' : (b.tone < 0.66 ? '#4f8a4c' : '#2f5a35');
+    cx.lineWidth = 1.6;
+    cx.beginPath(); cx.moveTo(x, y); cx.quadraticCurveTo(x + sway * b.len * 0.2, y - b.len * 0.6, x + sway * b.len * 0.6, y - b.len); cx.stroke();
+  }
+  for (const tr_ of trees) {
+    const x = g.crestX + tr_.f * (W - g.crestX);
+    const y = g.crestY + (g.backY - g.crestY) * tr_.f + 1;
+    const h = (g.Hpx * 0.40 + 18) * tr_.h;
+    drawTree(x, y, h, Math.sin(t * 1.1 + tr_.ph) * 2.2 + wind * 1.5);
+  }
+  // mist at the toe
+  const mg = cx.createLinearGradient(0, g.groundY - 26, 0, g.groundY + 40);
+  mg.addColorStop(0, 'rgba(170,190,205,0)'); mg.addColorStop(0.6, 'rgba(170,190,205,.07)'); mg.addColorStop(1, 'rgba(170,190,205,0)');
+  cx.fillStyle = mg; cx.fillRect(0, g.groundY - 26, W, 70);
+
+  // --- rain ---
+  const q = Math.max(0.25, Math.min(2, scene.qmult || 1));
+  const inten = Math.max(0.25, Math.min(1.2, 0.45 + 0.35 * q));
+  const slant = 0.14 + 0.06 * Math.sin(t * 0.7);
+  const ra = (0.09 + 0.2 * inten).toFixed(3);
+  cx.strokeStyle = 'rgba(200,225,245,' + ra + ')';
+  cx.lineWidth = 1.1; cx.lineCap = 'round';
+  cx.beginPath();
+  for (const d of drops) {
+    const py = (((d.y + t * d.v) % 1.05)) * Hh;
+    const px = ((((d.x + t * 0.015 * d.w) % 1.05) - 0.025)) * W;
+    cx.moveTo(px, py); cx.lineTo(px + d.len * slant, py - d.len);
+  }
+  cx.stroke();
+  // bottom vignette
+  const vg = cx.createLinearGradient(0, Hh * 0.72, 0, Hh);
+  vg.addColorStop(0, 'rgba(5,10,16,0)'); vg.addColorStop(1, 'rgba(5,10,16,.55)');
+  cx.fillStyle = vg; cx.fillRect(0, Hh * 0.72, W, Hh * 0.28);
+}
+
+function frame(ts) { draw(ts || 0); requestAnimationFrame(frame); }
+requestAnimationFrame(frame);
+
+/* ================= init ================= */
+syncScene();
+applyLang('zh');
+doPredict();
 </script>
 </body>
 </html>
