@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>降雨边坡稳定 · 高斯过程代理模型</title>
+<title>Rainfall Slope Stability · Gaussian Process Surrogate Model</title>
 <style>
 *{box-sizing:border-box}
 html,body{height:100%}
@@ -65,13 +65,13 @@ summary{cursor:pointer;font-size:12.5px;color:#7dd3fc;outline:none}
 
 <header class="topbar">
   <div class="brand">
-    <h1 data-i18n="app.title">降雨条件下边坡稳定性 · 高斯过程代理模型</h1>
+    <h1 data-i18n="app.title">Slope Stability under Rainfall · Gaussian Process Surrogate Model</h1>
     <p data-i18n="app.sub"></p>
   </div>
   <div class="langsw" id="langsw">
-    <button data-lang="zh" class="on">简体</button>
+    <button data-lang="zh">简体</button>
     <button data-lang="zht">繁體</button>
-    <button data-lang="en">English</button>
+    <button data-lang="en" class="on">English</button>
   </div>
 </header>
 
@@ -549,7 +549,7 @@ requestAnimationFrame(frame);
 
 /* ================= init ================= */
 syncScene();
-applyLang('zh');
+applyLang('en');
 doPredict();
 </script>
 </body>
